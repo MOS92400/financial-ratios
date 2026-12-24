@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Financial ratios</title>
+<style>
+:root{--bg:#f6f3ec;--card:#fffdf8;--ink:#26221a;--soft:#6a6355;--line:#ddd5c4;--main:#7a4b12;--good:#1d6b3a;--bad:#a8301f}
+@media (prefers-color-scheme:dark){:root{--bg:#191610;--card:#231f17;--ink:#f1ebdd;--soft:#b3aa97;--line:#423b2d;--main:#e6b36a;--good:#7fd19c;--bad:#ff9a88}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:24px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem;margin:0 0 10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:16px}
+input,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:42px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.in{display:grid;grid-template-columns:1fr 110px 110px;gap:8px;align-items:center;margin-bottom:8px}
+.in input{width:100%;text-align:right}.in b{text-align:right}
+.r{display:grid;grid-template-columns:1fr 80px 80px;gap:2px 8px;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.r span{text-align:right}.r small{grid-column:1/-1}
+.soft,small{color:var(--soft)}.better{color:var(--good)}.worse,#check{color:var(--bad)}
+h3{margin:18px 0 6px;font-size:1rem;color:var(--main)}
+</style>
+</head>
+<body>
+<main>
+<header><h1 data-t="title"></h1><button id="lang" type="button"></button></header>
+<p class="soft" data-t="intro"></p>
+<section><h2 data-t="input"></h2><div id="form"></div><p id="check" aria-live="polite"></p></section>
+<section aria-live="polite"><h2 data-t="output"></h2><div id="out"></div></section>
+</main>
+<script src="ratios.js"></script>
+<script>
+"use strict";
+const T = {
+en:{title:"Financial ratios",other:"Français",intro:"Copy a few lines from an income statement and a balance sheet for two years. The numbers shown at first are invented.",input:"From the statements",output:"Ratios",y1:"Year 1",y2:"Year 2",days:" days",better:"better than year 1",worse:"worse than year 1",gap:(y,g)=>`${y}: assets are not equal to liabilities + equity (gap: ${g}).`,
+f:{revenue:"Revenue",cogs:"Cost of goods sold",ebit:"Operating profit (EBIT)",interest:"Interest expense",netIncome:"Net income",currentAssets:"Current assets",inventory:"Inventory",totalAssets:"Total assets",currentLiabilities:"Current liabilities",totalLiabilities:"Total liabilities",equity:"Equity"},
+g:{liquidity:"Liquidity: can it pay its short-term bills?",profitability:"Profitability: how much does it earn?",leverage:"Leverage: how much does it rely on debt?",efficiency:"Efficiency: how well does it use its assets?"},
+r:{current:["Current ratio","Current assets / current liabilities"],quick:["Quick ratio","(Current assets - inventory) / current liabilities"],grossMargin:["Gross margin","(Revenue - cost of goods sold) / revenue"],netMargin:["Net margin","Net income / revenue"],roa:["Return on assets","Net income / total assets"],roe:["Return on equity","Net income / equity"],debtRatio:["Debt ratio","Total liabilities / total assets"],interestCover:["Interest cover","EBIT / interest expense"],assetTurnover:["Asset turnover","Revenue / total assets"],inventoryDays:["Days of inventory","Inventory / cost of goods sold x 365"]}},
+fr:{title:"Ratios financiers",other:"English",intro:"Recopie quelques lignes d'un compte de résultat et d'un bilan sur deux ans. Les chiffres affichés au départ sont inventés.",input:"Dans les états financiers",output:"Ratios",y1:"Année 1",y2:"Année 2",days:" jours",better:"mieux que l'année 1",worse:"moins bien que l'année 1",gap:(y,g)=>`${y} : l'actif n'est pas égal au passif + capitaux propres (écart : ${g}).`,
+f:{revenue:"Chiffre d'affaires",cogs:"Coût des ventes",ebit:"Résultat d'exploitation (EBIT)",interest:"Charges d'intérêts",netIncome:"Résultat net",currentAssets:"Actif courant",inventory:"Stocks",totalAssets:"Total de l'actif",currentLiabilities:"Passif courant",totalLiabilities:"Total des dettes",equity:"Capitaux propres"},
+g:{liquidity:"Liquidité : peut-elle payer ses dettes à court terme ?",profitability:"Rentabilité : combien gagne-t-elle ?",leverage:"Endettement : dépend-elle de la dette ?",efficiency:"Efficacité : utilise-t-elle bien ses actifs ?"},
+r:{current:["Ratio de liquidité générale","Actif courant / passif courant"],quick:["Ratio de liquidité réduite","(Actif courant - stocks) / passif courant"],grossMargin:["Marge brute","(Chiffre d'affaires - coût des ventes) / chiffre d'affaires"],netMargin:["Marge nette","Résultat net / chiffre d'affaires"],roa:["Rentabilité des actifs","Résultat net / total de l'actif"],roe:["Rentabilité des capitaux propres","Résultat net / capitaux propres"],debtRatio:["Taux d'endettement","Total des dettes / total de l'actif"],interestCover:["Couverture des intérêts","EBIT / charges d'intérêts"],assetTurnover:["Rotation des actifs","Chiffre d'affaires / total de l'actif"],inventoryDays:["Jours de stock","Stocks / coût des ventes x 365"]}}};
+const KEY="financial-ratios",$=id=>document.getElementById(id),FIELDS=Object.keys(T.en.f);
+const start={revenue:[1000,1200],cogs:[600,740],ebit:[150,170],interest:[30,34],netIncome:[90,102],currentAssets:[400,430],inventory:[100,150],totalAssets:[900,1020],currentLiabilities:[200,240],totalLiabilities:[450,520],equity:[450,500]};
+let s={lang:(navigator.language||"").startsWith("fr")?"fr":"en",v:start};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&FIELDS.every(f=>Array.isArray(o.v[f])))s=o;}catch(e){}
+const el=(t,x,c)=>{const n=document.createElement(t);n.textContent=x;if(c)n.className=c;return n;};
+const show=(v,u,L)=>v===null?"–":u==="%"?(v*100).toFixed(1)+"%":u==="days"?Math.round(v)+L.days:v.toFixed(2);
+function results(){
+  const L=T[s.lang],year=i=>Object.fromEntries(FIELDS.map(f=>[f,Number(s.v[f][i])||0])),ys=[year(0),year(1)];
+  $("check").textContent=ys.map((y,i)=>Math.abs(Ratios.gap(y))>0.005?L.gap(i?L.y2:L.y1,+Ratios.gap(y).toFixed(2)):"").filter(Boolean).join(" ");
+  $("out").replaceChildren();let g="";
+  for(const r of Ratios.compare(...ys)){
+    if(r.group!==g){g=r.group;$("out").append(el("h3",L.g[g]));}
+    const d=el("div","","r"),n=el("small",L.r[r.id][1]);
+    if(r.trend)n.append(" · ",el("b",L[r.trend],r.trend));
+    d.append(el("b",L.r[r.id][0]),el("span",show(r.before,r.unit,L)),el("span",show(r.after,r.unit,L)),n);$("out").append(d);
+  }
+  try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}
+}
+function draw(){
+  const L=T[s.lang];document.documentElement.lang=s.lang;document.title=L.title;$("lang").textContent=L.other;
+  document.querySelectorAll("[data-t]").forEach(n=>n.textContent=L[n.dataset.t]);
+  const head=el("div","","in");head.append(el("span",""),el("b",L.y1),el("b",L.y2));$("form").replaceChildren(head);
+  for(const f of FIELDS){const d=el("div","","in");d.append(el("span",L.f[f]));
+    for(const i of [0,1]){const n=el("input","");n.type="number";n.step="any";n.value=s.v[f][i];n.setAttribute("aria-label",L.f[f]+", "+(i?L.y2:L.y1));n.oninput=()=>{s.v[f][i]=n.value;results();};d.append(n);}
+    $("form").append(d);}
+  results();
+}
+$("lang").onclick=()=>{s.lang=s.lang==="en"?"fr":"en";draw();};
+draw();
+</script>
+</body>
+</html>
